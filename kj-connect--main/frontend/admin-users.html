@@ -1,0 +1,93 @@
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="style.css">
+
+<div class="page-header">
+    <div>
+        <h2>Pending User Approvals</h2>
+        <p class="meta">Approve or reject fresh registrations for students, faculty, and committee heads before they gain access.</p>
+    </div>
+    <span class="pill" id="pendingCount">Awaiting review: 0</span>
+
+</div>
+
+<div class="card">
+   <table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody id="pendingUsersTable">
+        <!-- ✅ JS will add rows here -->
+    </tbody>
+</table>
+
+</div>
+
+<script>
+async function loadPendingUsers() {
+    const res = await fetch("http://localhost:5000/api/admin/pending-students");
+    const users = await res.json();
+
+    // 1️⃣ Get table body (dynamic rows)
+    const tbody = document.getElementById("pendingUsersTable");
+
+    // 2️⃣ Get the pill (pending count)
+    const countEl = document.getElementById("pendingCount");
+
+    // 3️⃣ STEP 4.2 — update count dynamically
+    countEl.innerText = `Awaiting review: ${users.length}`;
+
+    // 4️⃣ Clear old rows
+    tbody.innerHTML = "";
+
+    // 5️⃣ If no pending users
+    if (users.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5">No pending approvals</td>
+            </tr>
+        `;
+        return;
+    }
+
+    // 6️⃣ Add rows dynamically (Step 3 logic)
+    users.forEach(user => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${user.name}</td>
+                <td>${user.role}</td>
+                <td>${user.email}</td>
+                <td><span class="badge pending">Pending</span></td>
+                <td>
+                    <button class="approve-btn"
+                        onclick="approveUser('${user._id}')">
+                        Approve
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+
+async function approveUser(userId) {
+    await fetch(
+        `http://localhost:5000/api/admin/approve-student/${userId}`,
+
+        { method: "PUT" }
+    );
+
+    alert("User approved successfully");
+    loadPendingUsers(); // refresh table
+}
+
+
+</script>
+
+

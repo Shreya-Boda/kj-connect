@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Committee Registration | KJ Connect</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Committee Head Registration</h2>
+    <p class="note">College approval mandatory. Accounts stay pending until an admin approves.</p>
+
+    <form onsubmit="registerCommittee(event)">
+
+        <input type="text" placeholder="Full Name" required>
+        <input type="text" placeholder="Committee Name" required>
+
+        <label class="upload-label">Upload College ID Card</label>
+        <input type="file" required>
+
+        <input type="email" placeholder="Somaiya Email ID" required>
+        <input type="tel" placeholder="Contact Number" required>
+
+        <button type="submit">Register (Approval Required)</button>
+    </form>
+</div>
+<script>
+async function registerCommittee(event) {
+    event.preventDefault();
+    const inputs = event.target.elements;
+
+    const data = {
+        name: inputs[0].value,
+        committeeName: inputs[1].value,
+        email: inputs[3].value,
+        contact: inputs[4].value,
+        role: "COMMITTEE",
+        password: "committee123"
+    };
+
+    const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    alert(result.message);
+    event.target.reset();
+}
+</script>
+
+</body>
+</html>

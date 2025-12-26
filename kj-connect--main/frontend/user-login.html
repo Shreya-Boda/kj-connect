@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Login | KJ Connect</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+
+<div class="login-page">
+    <h2>User Login</h2>
+    <p class="login-helper">Login allowed only after admin approval</p>
+
+    <form onsubmit="loginUser(event)">
+        <input 
+            type="email" 
+            id="email" 
+            placeholder="Somaiya Email ID" 
+            required
+        >
+        <button type="submit">Login</button>
+    </form>
+</div>
+
+<script src="user-login.js"></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Dashboard | KJ Connect</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div class="admin-container">
+    <aside class="sidebar">
+        <h2 id="roleTitle">KJ Connect</h2>
+        <ul>
+            <li onclick="scrollToSection('notices')">Notices</li>
+            <li onclick="scrollToSection('committees')">Committees</li>
+            <li onclick="logout()">Logout</li>
+        </ul>
+    </aside>
+
+    <main class="content">
+        <div class="page-header">
+            <div>
+                <h2 id="welcomeText">Welcome</h2>
+                <p class="meta" id="roleMeta">Role-based permissions are applied automatically.</p>
+            </div>
+            <span class="pill" id="approvalStatus">Approved</span>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-title">Unread notices</div>
+                <div class="stat-value" id="unreadCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Seen today</div>
+                <div class="stat-value">5</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">New attachments</div>
+                <div class="stat-value">2</div>
+            </div>
+        </div>
+
+        <div id="notices" class="card">
+            <div class="flex-between" style="margin-bottom: 12px;">
+                <h3>Notice Board</h3>
+                <div class="seen-list">
+                    <span class="tag accent">Filters</span>
+                    <span class="tag">Dept: All</span>
+                    <span class="tag">Class: All</span>
+                    <span class="tag">Year: All</span>
+                </div>
+            </div>
+           <form style="box-shadow:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+    
+    <select id="filterDept">
+        <option value="All">All Departments</option>
+        <option value="Computer Engineering">Computer Engineering</option>
+        <option value="Information Technology">Information Technology</option>
+        <option value="AI & DS">AI & DS</option>
+        <option value="EXTC">EXTC</option>
+    </select>
+
+    <select id="filterYear">
+        <option value="All">All Years</option>
+        <option value="FY">FY</option>
+        <option value="SY">SY</option>
+        <option value="TY">TY</option>
+        <option value="LY">LY</option>
+    </select>
+
+    <button type="button" onclick="applyFilters()">Apply Filters</button>
+</form>
+
+        </div>
+
+        <div id="committees" class="card">
+            <div class="flex-between" style="margin-bottom: 10px;">
+                <h3>Committees & Clubs</h3>
+                <span class="tag accent">Assigned identity for committee heads</span>
+            </div>
+            <table>
+                <tr>
+                    <th>Committee</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                </tr>
+                <tr>
+                    <td>CSI – Computer Society of India</td>
+                    <td id="committeeRole">Viewer</td>
+                    <td><button class="reject-btn" onclick="alert('Open committee details placeholder')">Open</button></td>
+                </tr>
+                <tr>
+                    <td>Cultural Committee</td>
+                    <td>Viewer</td>
+                    <td><button class="reject-btn" onclick="alert('Open committee details placeholder')">Open</button></td>
+                </tr>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script>
+
+    const role = localStorage.getItem("kj_role") || "Student";
+    const email = localStorage.getItem("kj_email") || "you@somaiya.edu";
+
+    document.getElementById("roleTitle").innerText = role + " Portal";
+    document.getElementById("welcomeText").innerText = `Hello, ${role}`;
+    document.getElementById("roleMeta").innerText = `Signed in as ${email}. Permissions reflect the ${role} role.`;
+
+    // Hide creator-only block for students
+    if (role === "Student") {
+        const creatorBlock = document.getElementById("creatorNotice");
+if (creatorBlock) creatorBlock.style.display = "none";
+
+        document.getElementById("committeeRole").innerText = "Viewer";
+    } else if (role === "Faculty") {
+        document.getElementById("committeeRole").innerText = "Viewer + Publisher";
+    } else {
+        document.getElementById("committeeRole").innerText = "Committee Head";
+    }
+
+    function scrollToSection(id) {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function logout() {
+        localStorage.removeItem("kj_role");
+        localStorage.removeItem("kj_email");
+        window.location.href = "login.html";
+    }
+</script>
+
+<script>
+    let allNotices = [];
+const userId = localStorage.getItem("kj_userId") || "TEMP_USER";
+
+/* Load notices dynamically */
+async function loadNotices() {
+    const res = await fetch("http://localhost:5000/api/notices");
+    allNotices = await res.json();
+
+    renderNotices(allNotices);
+}
+function renderNotices(notices) {
+    const container = document.getElementById("notices");
+    const unreadEl = document.getElementById("unreadCount");
+
+    let unreadCount = 0;
+
+    container.innerHTML = `
+        <div class="flex-between" style="margin-bottom: 12px;">
+            <h3>Notice Board</h3>
+        </div>
+    `;
+
+    notices.forEach(notice => {
+        const seen = notice.seenBy.includes(userId);
+        if (!seen) unreadCount++;
+
+        container.innerHTML += `
+            <div class="notice-card">
+                <div class="flex-between">
+                    <div>
+                        <div class="notice-title">${notice.title}</div>
+                        <p class="notice-content">${notice.content}</p>
+                    </div>
+                    <button 
+                        class="approve-btn"
+                        ${seen ? "disabled" : ""}
+                        onclick="markSeen('${notice._id}', this)">
+                        ${seen ? "Seen ✓" : "Open Notice"}
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+
+    unreadEl.innerText = unreadCount;
+}
+function applyFilters() {
+    const dept = document.getElementById("filterDept").value;
+    const year = document.getElementById("filterYear").value;
+
+    const filtered = allNotices.filter(notice => {
+
+        const deptMatch =
+            notice.departments.includes("All") ||
+            notice.departments.includes(dept);
+
+        const yearMatch =
+            notice.years.includes("All") ||
+            notice.years.includes(year);
+
+        return deptMatch && yearMatch;
+    });
+
+    renderNotices(filtered);
+}
+
+
+/* Mark as seen */
+async function markSeen(noticeId, button) {
+    await fetch("http://localhost:5000/api/notices/seen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ noticeId, userId })
+    });
+
+    const notice = allNotices.find(n => n._id === noticeId);
+    if (notice && !notice.seenBy.includes(userId)) {
+        notice.seenBy.push(userId);
+    }
+
+    applyFilters(); // keep filters applied
+}
+
+loadNotices();
+</script>
+
+
+</body>
+</html>
+
+
